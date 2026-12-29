@@ -1,62 +1,65 @@
 # deepTools
 
-`deeptools` packages **deepTools 4.1.0** for TAFFISH as **4.1.0-r1**.
+deepTools summarizes sequencing data from BAM and bigWig files as quality metrics, signal matrices and plots.
 
-Package: `deeptools` · command: `taf-deeptools` · kind: tool.
-Packaging is Apache-2.0; upstream is MIT.
-[Upstream release](https://github.com/deeptools/deepTools/releases/tag/4.1.0).
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-## What This App Packages
+**TAFFISH Tool** · `deeptools` · `4.1.0-r1` · [Upstream](https://deeptools.readthedocs.io/) · [TAFFISH Hub](https://taffish.github.io/en/apps/deeptools/4.1.0-r1/)
 
-The unmodified official Linux CPython 3.12 amd64/arm64 wheels, including the Rust
-core, and all **20 official console commands**. The thin entry runs `deeptools`
-and enables ordinary TAFFISH command mode. No scientific algorithm patch is applied.
-The wrapper adds same-UID output handling on Docker/Podman, not a separate analysis workflow.
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-## Scope and Migration
+## Installation
 
-This app supports indexed BAM/bigWig processing, filtering, region matrices, QC
-and headless PNG/PDF/SVG plots. Reassess analytical parameters when migrating;
-packaging checks do not assert scientific equivalence between releases.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-- **4.1.0 removes** `computeGCBias`, `correctGCBias` and all five transitional
-  `*_old` commands. Use the separately retained `taf-deeptools-v4.0.0-r1`
-  environment if an existing workflow needs them. This release does not alias or
-  resurrect those implementations.
-- The former `deeptools-resources` 2bit helper and `TAFFISH_DEEPTOOLS_RESOURCE_*`
-  automatic binds are retired with those GC commands. Previously installed
-  references and older wrappers are **not deleted or modified**.
-- `plotPCA` now uses scores by default; `--transpose` and `--centerRows`
-  are removed. `bamCompare --normalizeUsing RPGC` is not supported.
-- `alignmentSieve --keepTags` explicitly retains selected SAM tags with
-  `--shift`/`--ATACshift` and BAM output; it is not a standalone filter. Selected
-  tags are copied, not recalculated for the shifted coordinates.
-- `plotHeatmap --colors` colors summary profiles; `plotHeatmap` and
-  `plotProfile -p` support parallel matrix parsing.
-- Since 4.0, Plotly/interactive HTML is removed. Rust-backed commands also remove
-  `--exactScaling` and `--ignoreDuplicates`. Duplicate marking and
-  `--samFlagExclude 1024` are not equivalent to the old coordinate deduplication.
-- Use valid BED3/6/12, not incomplete BED4. Chromosome names, coordinates, assembly,
-  normalization and effective genome size must be appropriate for your experiment.
+Container platforms: `linux/amd64`, `linux/arm64`.
 
-## Container Contents
+```sh
+taf update
+taf install deeptools 4.1.0-r1
+```
 
-`deeptools`, `bamCoverage`, `bamCompare`, `alignmentSieve`, `multiBamSummary`,
-`multiBigwigSummary`, `bigwigAverage`, `bigwigCompare`, `computeMatrix`,
-`computeMatrixOperations`, `plotHeatmap`, `plotProfile`, `plotCorrelation`,
-`plotPCA`, `plotCoverage`, `plotFingerprint`, `plotEnrichment`, `bamPEFragmentSize`,
-`estimateReadFiltering` and `estimateScaleFactor` are available.
+## Data and Databases
 
-Python 3.12, NumPy, SciPy, Matplotlib/Agg, fonts, pysam, pyBigWig,
-deeptoolsintervals and upstream-declared maturin are included.
-Exact Python pins and accepted artifact hashes are in `docker/requirements.lock`
-and `docker/dependency-artifacts.json`. Rust licenses and Cargo.lock are bundled
-under `/opt/deeptools/share/doc/deeptools/upstream`; wheel SBOMs remain installed.
+<details>
+<summary>Resources, Databases, and Platform</summary>
 
-## Installation and Usage
+The installed 4.1.0 command suite has no model/reference-database installer.
+BAM, bigWig and interval files are explicit project inputs; local workflows do not
+download missing inputs automatically. Remote bigWig URLs, where supported by
+pyBigWig/upstream, explicitly opt into network access and external availability.
+
+`--effectiveGenomeSize` is a numeric analysis parameter, not a downloadable
+resource selection. Consult the
+[upstream effective genome size documentation](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html).
+The source repository's `scripts/ess.py` regenerates documentation tables,
+downloads multiple genomes and uses separate Kent/khmer tools; it is not a wheel
+entrypoint and is not included as a supported end-user pipeline here. Its outputs
+are not silently used to choose a scientific parameter.
+
+Linux amd64 and arm64 are supported using official architecture-specific wheels.
+Base image identity and Python artifacts are pinned, but Debian repositories and
+external package hosting can change or remove historical files. Dockerfile comments
+identify this rebuild boundary; locks do not promise indefinite upstream retention.
+
+</details>
+
+## Quick Start
+
+Place a coordinate-sorted `sample A.bam` and its index in `input/`. Keep the inner quotes shown below so both filenames retain their spaces.
+
+```sh
+taf-deeptools-v4.1.0-r1 bamCoverage -b "'input/sample A.bam'" -o "'coverage A.bw'" --binSize 10 -p 4
+```
+
+Look for the binned coverage track `coverage A.bw` in the working directory, outside `input/`.
+
+## Usage
+
+### Installation and Usage
 
 Install TAFFISH and a working Docker, Podman or native Linux Apptainer backend.
-After this version is published and indexed:
+Install this release from TAFFISH Hub:
 
 ```sh
 taf install deeptools 4.1.0-r1
@@ -81,7 +84,7 @@ These examples show invocation syntax, not recommended biological parameters.
 The same commands apply to Docker, Podman and Apptainer; select the engine using
 `TAFFISH_CONTAINER_BACKEND=docker`, `podman` or `apptainer`.
 
-## Command Mode and Paths
+### Command Mode and Paths
 
 A non-option-leading word selects that packaged executable, e.g.
 `taf-deeptools bamCoverage ...`. `--help`, `--version` and
@@ -121,6 +124,14 @@ prepare complete readable inputs and BAM indexes once, including traversal
 permissions on all parent directories. Ordinary users need no write permission
 on shared inputs. Do not chmod shared directories globally to fix one task.
 
+### TAFFISH help
+
+```sh
+taf-deeptools-v4.1.0-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/deeptools/4.1.0-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
 ## Inputs and Outputs
 
 | Input | Requirements |
@@ -136,27 +147,79 @@ and keep input backups. Plot files can be opened with an external image/PDF/SVG
 viewer. No browser service or port is needed. Cache/temp writes use the runtime
 temporary directory; Matplotlib uses Agg.
 
-## Resources, Databases, and Platform
+## Technical Details
 
-The installed 4.1.0 command suite has no model/reference-database installer.
-BAM, bigWig and interval files are explicit project inputs; local workflows do not
-download missing inputs automatically. Remote bigWig URLs, where supported by
-pyBigWig/upstream, explicitly opt into network access and external availability.
+Release: [v4.1.0-r1](https://github.com/taffish/deeptools/tree/v4.1.0-r1) · [Package manifest](https://github.com/taffish/deeptools/blob/89668a6867f0e00d209b5671a24415d89323a01d/taffish.toml) · Image: `ghcr.io/taffish/deeptools:4.1.0-r1`
 
-`--effectiveGenomeSize` is a numeric analysis parameter, not a downloadable
-resource selection. Consult the
-[upstream effective genome size documentation](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html).
-The source repository's `scripts/ess.py` regenerates documentation tables,
-downloads multiple genomes and uses separate Kent/khmer tools; it is not a wheel
-entrypoint and is not included as a supported end-user pipeline here. Its outputs
-are not silently used to choose a scientific parameter.
+<details>
+<summary>Package overview</summary>
 
-Linux amd64 and arm64 are supported using official architecture-specific wheels.
-Base image identity and Python artifacts are pinned, but Debian repositories and
-external package hosting can change or remove historical files. Dockerfile comments
-identify this rebuild boundary; locks do not promise indefinite upstream retention.
+`deeptools` packages **deepTools 4.1.0** for TAFFISH as **4.1.0-r1**.
 
-## GUI and Other Boundaries
+Package: `deeptools` · command: `taf-deeptools` · kind: tool.
+Packaging is Apache-2.0; upstream is MIT.
+[Upstream release](https://github.com/deeptools/deepTools/releases/tag/4.1.0).
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+The unmodified official Linux CPython 3.12 amd64/arm64 wheels, including the Rust
+core, and all **20 official console commands**. The thin entry runs `deeptools`
+and enables ordinary TAFFISH command mode. No scientific algorithm patch is applied.
+The wrapper adds same-UID output handling on Docker/Podman, not a separate analysis workflow.
+
+</details>
+
+<details>
+<summary>Scope and Migration</summary>
+
+This app supports indexed BAM/bigWig processing, filtering, region matrices, QC
+and headless PNG/PDF/SVG plots. Reassess analytical parameters when migrating;
+packaging checks do not assert scientific equivalence between releases.
+
+- **4.1.0 removes** `computeGCBias`, `correctGCBias` and all five transitional
+  `*_old` commands. Use the separately retained `taf-deeptools-v4.0.0-r1`
+  environment if an existing workflow needs them. This release does not alias or
+  resurrect those implementations.
+- The former `deeptools-resources` 2bit helper and `TAFFISH_DEEPTOOLS_RESOURCE_*`
+  automatic binds are retired with those GC commands. Previously installed
+  references and older wrappers are **not deleted or modified**.
+- `plotPCA` now uses scores by default; `--transpose` and `--centerRows`
+  are removed. `bamCompare --normalizeUsing RPGC` is not supported.
+- `alignmentSieve --keepTags` explicitly retains selected SAM tags with
+  `--shift`/`--ATACshift` and BAM output; it is not a standalone filter. Selected
+  tags are copied, not recalculated for the shifted coordinates.
+- `plotHeatmap --colors` colors summary profiles; `plotHeatmap` and
+  `plotProfile -p` support parallel matrix parsing.
+- Since 4.0, Plotly/interactive HTML is removed. Rust-backed commands also remove
+  `--exactScaling` and `--ignoreDuplicates`. Duplicate marking and
+  `--samFlagExclude 1024` are not equivalent to the old coordinate deduplication.
+- Use valid BED3/6/12, not incomplete BED4. Chromosome names, coordinates, assembly,
+  normalization and effective genome size must be appropriate for your experiment.
+
+</details>
+
+<details>
+<summary>Container Contents</summary>
+
+`deeptools`, `bamCoverage`, `bamCompare`, `alignmentSieve`, `multiBamSummary`,
+`multiBigwigSummary`, `bigwigAverage`, `bigwigCompare`, `computeMatrix`,
+`computeMatrixOperations`, `plotHeatmap`, `plotProfile`, `plotCorrelation`,
+`plotPCA`, `plotCoverage`, `plotFingerprint`, `plotEnrichment`, `bamPEFragmentSize`,
+`estimateReadFiltering` and `estimateScaleFactor` are available.
+
+Python 3.12, NumPy, SciPy, Matplotlib/Agg, fonts, pysam, pyBigWig,
+deeptoolsintervals and upstream-declared maturin are included.
+Exact Python pins and accepted artifact hashes are in `docker/requirements.lock`
+and `docker/dependency-artifacts.json`. Rust licenses and Cargo.lock are bundled
+under `/opt/deeptools/share/doc/deeptools/upstream`; wheel SBOMs remain installed.
+
+</details>
+
+<details>
+<summary>GUI and Other Boundaries</summary>
 
 PNG/PDF/SVG are static native Matplotlib outputs. No HTML, interactive plotting
 service, noVNC or display server is added. Galaxy is an independent server deployment
@@ -164,22 +227,10 @@ requiring its own administrator, storage and authentication; it is not called by
 the CLI and is outside this app. See the [official Galaxy service](https://usegalaxy.eu/)
 or deploy Galaxy separately under your site's data policies.
 
-## Troubleshooting
+</details>
 
-- Missing files: check the current-directory bind and explicit mounts; host paths
-  outside mounts are not visible. Keep a BAM index next to its BAM.
-- Invalid BED or labels: correct intervals/column count and provide one label per
-  input. This app does not silently repair analytical inputs.
-  Upstream can warn and skip reversed/empty BED intervals while exiting zero;
-  inspect warnings and matrix row counts, not only the exit status.
-- Removed command/argument: follow the migration section or select an older
-  versioned wrapper; `*_old` and GC commands are not in 4.1.0.
-- Permission failure: use a writable work directory and readable shared inputs.
-  Do not run the whole analysis as root to bypass permissions.
-- Blank/uninformative plot: inspect actual counts/matrix and input assembly; a
-  successful plot command is not proof of meaningful scientific data.
-
-## Testing
+<details>
+<summary>Testing</summary>
 
 The 4.1.0-r1 candidate was built and tested natively on 2026-11-19: ARM64 with
 Docker/Podman, and Linux amd64 with Docker/Podman/Apptainer. The final generated
@@ -202,7 +253,28 @@ build gates. Final Docker image sizes were 457,226,590 bytes (arm64) and
 4.0.0-r1 measurements. These tests verify packaging, not scientific accuracy on
 production data. Local acceptance is not publication or public CI/Index acceptance.
 
+</details>
+
+## Troubleshooting
+
+- Missing files: check the current-directory bind and explicit mounts; host paths
+  outside mounts are not visible. Keep a BAM index next to its BAM.
+- Invalid BED or labels: correct intervals/column count and provide one label per
+  input. This app does not silently repair analytical inputs.
+  Upstream can warn and skip reversed/empty BED intervals while exiting zero;
+  inspect warnings and matrix row counts, not only the exit status.
+- Removed command/argument: follow the migration section or select an older
+  versioned wrapper; `*_old` and GC commands are not in 4.1.0.
+- Permission failure: use a writable work directory and readable shared inputs.
+  Do not run the whole analysis as root to bypass permissions.
+- Blank/uninformative plot: inspect actual counts/matrix and input assembly; a
+  successful plot command is not proof of meaningful scientific data.
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: MIT.
 
 TAFFISH packaging: Apache-2.0. deepTools: MIT; third-party libraries retain their
 licenses and installed notices. No external user data license is granted.
@@ -213,3 +285,7 @@ Cite Deboutte et al. (2026), deepTools4 (bioRxiv preprint), DOI
 and Ramirez et al. (2016), deepTools2, DOI
 [10.1093/nar/gkw257](https://doi.org/10.1093/nar/gkw257), and follow current upstream
 citation guidance for the methods used.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
