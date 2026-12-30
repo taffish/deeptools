@@ -8,6 +8,17 @@ deepTools summarizes sequencing data from BAM and bigWig files as quality metric
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+deepTools 4.1.0 defaults to `deeptools`. Name an individual program after the launcher to select it.
+
+- **Signal tracks and filtering** — `bamCoverage`, `bamCompare`, `bigwigCompare`, `bigwigAverage` and `alignmentSieve`.
+- **Summaries and matrices** — `multiBamSummary`, `multiBigwigSummary`, `computeMatrix` and `computeMatrixOperations`.
+- **Plots** — `plotHeatmap`, `plotProfile`, `plotCorrelation`, `plotPCA`, `plotCoverage`, `plotFingerprint` and `plotEnrichment`.
+- **Quality checks and estimates** — `bamPEFragmentSize`, `estimateReadFiltering` and `estimateScaleFactor`.
+
+This release removes `computeGCBias`, `correctGCBias` and the legacy `*_old` commands. Plots are static files.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
